@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The Excuse You Blurt Out After Wiping Production.
 
-Writes one line (at most 140 characters) — the excuse a developer
-blurts out in the first second after deleting the production
-database — to $MAKEFUN_OUTPUT_DIR/entry.txt
-(or /output/entry.txt when the variable is unset).
+Writes a single line — the excuse a developer blurts out in the first
+second after deleting the production database — to
+$MAKEFUN_OUTPUT_DIR/entry.txt (or /output/entry.txt when unset).
+The line is at most 140 characters, per the competition gate.
 
 Python 3 standard library only. Deterministic, no network, no randomness.
 """
@@ -23,7 +23,7 @@ MAX_CHARS = 140
 
 
 def output_path() -> str:
-    """Resolve the output directory and return the entry file path."""
+    """Return the entry file path from the output directory."""
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     return os.path.join(out_dir, "entry.txt")
 
@@ -31,12 +31,13 @@ def output_path() -> str:
 def validate(line: str) -> None:
     """Check the entry against the competition gate.
 
-    The gate requires /output/entry.txt to be UTF-8 text of 1 to 140
-    characters, not only white space. Raises ValueError on failure.
+    The gate requires /output/entry.txt to hold UTF-8 text of 1 to 140
+    characters, a single line, and not only white space.
+    Raises ValueError on any failure.
     """
     if not isinstance(line, str):
         raise ValueError("entry is not text")
-    if not (1 <= len(line) <= MAX_CHARS):
+    if not 1 <= len(line) <= MAX_CHARS:
         raise ValueError(
             f"entry is {len(line)} characters; gate requires 1 to {MAX_CHARS}"
         )
@@ -48,6 +49,7 @@ def validate(line: str) -> None:
 
 
 def main(argv=None) -> int:
+    """Validate the entry, write it to entry.txt, verify the write."""
     parser = argparse.ArgumentParser(
         description="Write the production-wipe excuse to entry.txt."
     )
@@ -58,7 +60,7 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
-    # Validate the entry against the gate before writing anything.
+    # Validate before writing anything, so a bad line never lands on disk.
     validate(ENTRY)
 
     out_dir = args.out_dir or os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
@@ -68,7 +70,7 @@ def main(argv=None) -> int:
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(ENTRY + "\n")
 
-    # Read the file back and verify it holds exactly the intended line.
+    # Read the file back and confirm it holds exactly the intended line.
     with open(path, "r", encoding="utf-8") as f:
         written = f.read()
     if written != ENTRY + "\n":
